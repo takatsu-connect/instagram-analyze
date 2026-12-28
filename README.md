@@ -11,7 +11,7 @@
 |---|---|
 | サービス名 | instagram-analyze |
 | 段階 | 公開中 |
-| GitHub リポジトリ | https://github.com/smallpiece2024/instagram-analyze |
+| GitHub リポジトリ | https://github.com/takatsu-connect/instagram-analyze |
 | URL | 非公開（本番の URL はリポジトリに書かない） |
 | インフラ | Supabase、Vercel、GitHub Actions、Healthchecks、UptimeRobot、Meta Graph API |
 | 説明 | 自分の Instagram プロアカウントのデータを Meta 公式 API から継続的に取得して蓄積し、どんな投稿がなぜ伸びたのかを分析するツール |
@@ -314,7 +314,7 @@ GitHub の schedule は 2026-10-02 に約 33 回中 1 回しか動かなかっ�
    | 項目 | 値 |
    |---|---|
    | Token name | `instagram-analyze collect dispatch` |
-   | Resource owner | 組織 `smallpiece2024` |
+   | Resource owner | 組織 `takatsu-connect` |
    | Expiration | 選べる範囲で長く。期限の日付を控える（9 の運用） |
    | Repository access | Only select repositories → `instagram-analyze` |
    | Repository permissions | **Actions: Read and write** だけ（Metadata: Read は自動で付く） |
@@ -347,7 +347,7 @@ GitHub の schedule は 2026-10-02 に約 33 回中 1 回しか動かなかっ�
    | Deployment branches and tags | Selected branches and tags → `main` |
    | Required reviewers、Wait timer | 付けない（毎時の実行が止まる） |
 
-   あわせて、組織 `smallpiece2024` の Base permissions が Read 以下であること（書き込み権のある人は誰でも起動できる）と、`main` に force push を禁じるブランチ保護があることを確かめる。
+   あわせて、組織 `takatsu-connect` の Base permissions が Read 以下であること（書き込み権のある人は誰でも起動できる）と、`main` に force push を禁じるブランチ保護があることを確かめる。
 
 ### 6. 切り替え（深夜に、連続して行う）
 
