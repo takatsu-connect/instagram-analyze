@@ -460,7 +460,7 @@ A の ping は「走った」ことだけを知らせる（失敗時に `/fail` 
 
 ```
 pg_cron（毎時 17 分 UTC）→ private.dispatch_collect() → extensions.http の POST（同期。2xx 以外は例外）
-  → GitHub REST の POST /repos/smallpiece2024/instagram-analyze/actions/workflows/collect.yml/dispatches
+  → GitHub REST の POST /repos/takatsu-connect/instagram-analyze/actions/workflows/collect.yml/dispatches
     （ref=main、inputs.run_daily='true'|'false'）→ collect.yml の collect ジョブ
 ```
 
@@ -472,7 +472,7 @@ pg_cron（毎時 17 分 UTC）→ private.dispatch_collect() → extensions.http
 | daily の判定 | 起動側で決める。`now()` の UTC の時が 20（JST 05 時台）なら `run_daily='true'`。ワークフローの `slot` ステップは入力だけを見る（キューで待って時がずれても判定が変わらない。従来の「21 時台にずれたら daily を飛ばす」はなくなる）。入力は文字列で渡す。**既知の制約**: daily は 20:17 UTC の 1 回きりで、その回の起動が失敗する（GitHub の 5xx、トークンの期限切れ、DB の保守）か、待機中に取り消される（次の行）と、その日の daily は抜ける。`account_daily` は 4 日の窓が翌日埋め、`profile_daily` はその日が欠ける。気づいたら `run_daily=true` で手動起動する（R3 で「その UTC 日の daily が未完了なら次の回で行う」を検討） |
 | `collect.yml` | `schedule` を外し、トリガーは `workflow_dispatch` だけ。`keepalive` ジョブと `outputs.daily` を外す（5.4 章）。`COLLECT_ENABLED` の門と `concurrency` はそのまま。`concurrency` で待てるのは 1 本だけで、新しい実行が来ると待っていた古い実行は取り消される（`cancel-in-progress: false` でも同じ）。毎時の実行が 1 時間を超えたときと、手動の起動が毎時の起動と重なったときに起こる。手動で起動するのは毎時 17 分の前後を避ける |
 | Environment `Production` | Deployment branches and tags を **`main` だけ**にする（承認者は付けない）。dispatch の API は `ref` に任意のブランチを指定できるので、制限がないと、トークンの持ち主や書き込み権のある人が `main` 以外のコードを本番の Secrets 付きで走らせられる（セキュリティレビュー）。あわせて組織の Base permissions を Read 以下にし、`main` に force push 禁止の保護を付けることを勧める |
-| トークン | Fine-grained PAT。Resource owner は組織 `smallpiece2024`、対象は `instagram-analyze` だけ、権限は **Actions: Read and write** だけ（G6）。gh 用の既存のトークンとは分ける。置き場はクラウドの Supabase の Vault（名前 `collect-dispatch-token`）。登録はダッシュボードの Vault の画面で行い、SQL エディタの `vault.create_secret` は使わない（クエリの履歴に残る）。期限の前に、既存の秘密の値を編集して差し替える（同じ名前で追加すると重複で失敗し、失敗した文がトークンごと Postgres のログに残るおそれがある。未確認。登録でエラーが出たらそのトークンを失効させて作り直す） |
+| トークン | Fine-grained PAT。Resource owner は組織 `takatsu-connect`、対象は `instagram-analyze` だけ、権限は **Actions: Read and write** だけ（G6）。gh 用の既存のトークンとは分ける。置き場はクラウドの Supabase の Vault（名前 `collect-dispatch-token`）。登録はダッシュボードの Vault の画面で行い、SQL エディタの `vault.create_secret` は使わない（クエリの履歴に残る）。期限の前に、既存の秘密の値を編集して差し替える（同じ名前で追加すると重複で失敗し、失敗した文がトークンごと Postgres のログに残るおそれがある。未確認。登録でエラーが出たらそのトークンを失効させて作り直す） |
 | 失敗の検知 | 同期で送り、2xx 以外は例外なので、`cron.job_run_details` に `failed` と `status=…` が 30 日残る。再試行しない。起動の抜け（DB の停止、トークンの期限切れ・失効、GitHub の拒否）は、`collect` ジョブの ping が来ないので Healthchecks（5.5 章）が拾う。調べるときは `cron.job_run_details` |
 | 通知の宛先 | dispatch の実行の通知は起動した人（トークンの持ち主 = ユーザー）に届く（G3）。Q10 の「cron を一度編集する」は不要になった |
 | 一時停止（C3） | pg_cron 自身の実行も DB 活動だが、判定は従来どおり毎時のワーカーの読み書きで満たす。GitHub の 60 日の無効化から一時停止に連鎖する経路はなくなった |
